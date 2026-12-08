@@ -4876,84 +4876,6 @@ var handleException = e => {
   quit_(1, e);
 };
 
-var getCFunc = ident => {
-  var func = Module["_" + ident];
-  // closure exported function
-  return func;
-};
-
-var writeArrayToMemory = (array, buffer) => {
-  HEAP8.set(array, buffer >>> 0);
-};
-
-/**
-   * @param {string|null=} returnType
-   * @param {Array=} argTypes
-   * @param {Array=} args
-   * @param {Object=} opts
-   */ var ccall = (ident, returnType, argTypes, args, opts) => {
-  // For fast lookup of conversion functions
-  var toC = {
-    "string": str => {
-      var ret = 0;
-      if (str !== null && str !== undefined && str !== 0) {
-        // null string
-        ret = stringToUTF8OnStack(str);
-      }
-      return ret;
-    },
-    "array": arr => {
-      var ret = stackAlloc(arr.length);
-      writeArrayToMemory(arr, ret);
-      return ret;
-    }
-  };
-  function convertReturnValue(ret) {
-    if (returnType === "string") {
-      return UTF8ToString(ret);
-    }
-    if (returnType === "pointer") return ret >>> 0;
-    if (returnType === "boolean") return Boolean(ret);
-    return ret;
-  }
-  var func = getCFunc(ident);
-  var cArgs = [];
-  var stack = 0;
-  if (args) {
-    for (var i = 0; i < args.length; i++) {
-      var converter = toC[argTypes[i]];
-      if (converter) {
-        if (!stack) stack = stackSave();
-        cArgs[i] = converter(args[i]);
-      } else {
-        cArgs[i] = args[i];
-      }
-    }
-  }
-  var ret = func(...cArgs);
-  function onDone(ret) {
-    if (stack) stackRestore(stack);
-    return convertReturnValue(ret);
-  }
-  ret = onDone(ret);
-  return ret;
-};
-
-/**
-   * @param {string=} returnType
-   * @param {Array=} argTypes
-   * @param {Object=} opts
-   */ var cwrap = (ident, returnType, argTypes, opts) => {
-  // When the function takes numbers and returns a number, we can just return
-  // the original function
-  var numericArgs = !argTypes || argTypes.every(type => type === "number" || type === "boolean");
-  var numericRet = returnType !== "string";
-  if (numericRet && numericArgs && !opts) {
-    return getCFunc(ident);
-  }
-  return (...args) => ccall(ident, returnType, argTypes, args, opts);
-};
-
 FS.createPreloadedFile = FS_createPreloadedFile;
 
 FS.preloadFile = FS_preloadFile;
@@ -4984,10 +4906,6 @@ FS.staticInit();
 }
 
 // Begin runtime exports
-Module["ccall"] = ccall;
-
-Module["cwrap"] = cwrap;
-
 Module["UTF8ToString"] = UTF8ToString;
 
 Module["stringToUTF8"] = stringToUTF8;
@@ -4997,25 +4915,91 @@ Module["stringToUTF8"] = stringToUTF8;
 // End JS library exports
 // end include: postlibrary.js
 // Imports from the Wasm binary.
-var _loadSplatData, _getSplatCount, _getSplatBufferPtr, _getSplatBufferSize, _renderFrame, _cameraOrbit, _cameraZoom, _cameraPan, _cameraReset, _setCameraDamping, _snapCamera, _getCameraState, _setCameraState, _lassoBegin, _lassoAddPoint, _lassoCommit, _setLassoDepthRatio, _clearSelection, _getSelectionCount, _getSelectedIndices, _setSelectedIndices, _deleteSelected, _hasSamMask, _clearSamMask, _setSemanticCoverageMode, _isSemanticCoverageMode, _setGridEnabled, _refineSelection, _getRefinementCounts, _getRefinementIndices, _getRefinementDiagnostics, _setRefinementDebugMode, _loadMeshData, _getSceneType, _getMeshInfo, _getMeshBounds, _resetSemanticUplifter, _processMaskView, _computeConsensusSeeds, _wgpuDeviceAddRef, _main, _malloc, _free, _emwgpuCreateBindGroup, _emwgpuCreateBindGroupLayout, _emwgpuCreateCommandBuffer, _emwgpuCreateCommandEncoder, _emwgpuCreateComputePassEncoder, _emwgpuCreateComputePipeline, _emwgpuCreateExternalTexture, _emwgpuCreatePipelineLayout, _emwgpuCreateQuerySet, _emwgpuCreateRenderBundle, _emwgpuCreateRenderBundleEncoder, _emwgpuCreateRenderPassEncoder, _emwgpuCreateRenderPipeline, _emwgpuCreateSampler, _emwgpuCreateSurface, _emwgpuCreateTexture, _emwgpuCreateTextureView, _emwgpuCreateAdapter, _emwgpuImportBuffer, _emwgpuCreateDevice, _emwgpuCreateQueue, _emwgpuCreateShaderModule, _emwgpuOnCompilationInfoCompleted, _emwgpuOnCreateComputePipelineCompleted, _emwgpuOnCreateRenderPipelineCompleted, _emwgpuOnDeviceLostCompleted, _emwgpuOnMapAsyncCompleted, _emwgpuOnPopErrorScopeCompleted, _emwgpuOnRequestAdapterCompleted, _emwgpuOnRequestDeviceCompleted, _emwgpuOnWorkDoneCompleted, _emwgpuOnUncapturedError, _memalign, __emscripten_stack_restore, __emscripten_stack_alloc, _emscripten_stack_get_current, memory, __indirect_function_table, wasmMemory, wasmTable;
+var _getSplatCount, _getSplatBufferPtr, _getSplatBufferSize, _getSceneType, _getMeshInfo, _hasGaussianScene, _hasMeshScene, _getActiveGaussianNodeId, _setCoordinateSystem, _fitCameraToBounds, _getGpuResourceStats, _getCameraMatrices, _setGaussianDebugColorMode, _setGaussianDiagnosticsEnabled, _getGaussianDebugStatsJson, _renderFrame, _getRenderDiagnosticsJson, _resetRenderDiagnostics, _insertAssetFromBuffer, _upsertDemoRoomFromBuffer, _removeSceneNode, _createSceneGroup, _reparentSceneNode, _toggleNodeVisibility, _renameSceneNode, _selectSceneNode, _activateNodeFromBuffer, _relinkAssetFromBuffer, _duplicateSceneNode, _exportSceneJson, _importSceneJson, _insertSceneJsonAsGroup, _newDocument, _hasUnsavedChanges, _markDocumentSaved, _getPersistentRevision, _getSceneStateSnapshotJson, _consumeSceneUiDirty, _setActiveTransformNode, _getActiveTransformNodeId, _setTransformMode, _getTransformMode, _setTransformSpace, _getTransformSpace, _setTransformSnapEnabled, _isTransformSnapEnabled, _getTransformRotationSnapDeg, _flipTransformNode, _mirrorTransformNode, _setNodeLocalTRS, _getNodeLocalTransform, _placeNodeAtCameraTarget, _resetNodeTransform, _focusNode, _transformUndo, _transformRedo, _canTransformUndo, _canTransformRedo, _consumeTransformUiDirty, _getNumericHudStateJson, _applyNumericGizmoValues, _getViewportCursorCss, _isGizmoDragging, _setViewportToolMode, _getViewportToolMode, _cancelViewportInteraction, _viewportPointerDown, _viewportPointerMove, _viewportPointerUp, _viewportDoubleClick, _viewportWheel, _viewportKeyDown, _viewportKeyUp, _viewportStepNavigation, _cameraOrbit, _cameraZoom, _cameraReset, _setCameraDamping, _snapCamera, _getCameraState, _setCameraState, _setGridEnabled, _setLassoDepthRatio, _clearSelection, _getSelectionCount, _getSelectedIndices, _setSelectedIndices, _deleteSelected, _hasSamMask, _clearSamMask, _setSemanticCoverageMode, _isSemanticCoverageMode, _resetSemanticUplifter, _processMaskView, _computeConsensusSeeds, _refineSelection, _getRefinementCounts, _getRefinementIndices, _getRefinementDiagnostics, _wgpuDeviceAddRef, _main, _malloc, _free, _emwgpuCreateBindGroup, _emwgpuCreateBindGroupLayout, _emwgpuCreateCommandBuffer, _emwgpuCreateCommandEncoder, _emwgpuCreateComputePassEncoder, _emwgpuCreateComputePipeline, _emwgpuCreateExternalTexture, _emwgpuCreatePipelineLayout, _emwgpuCreateQuerySet, _emwgpuCreateRenderBundle, _emwgpuCreateRenderBundleEncoder, _emwgpuCreateRenderPassEncoder, _emwgpuCreateRenderPipeline, _emwgpuCreateSampler, _emwgpuCreateSurface, _emwgpuCreateTexture, _emwgpuCreateTextureView, _emwgpuCreateAdapter, _emwgpuImportBuffer, _emwgpuCreateDevice, _emwgpuCreateQueue, _emwgpuCreateShaderModule, _emwgpuOnCompilationInfoCompleted, _emwgpuOnCreateComputePipelineCompleted, _emwgpuOnCreateRenderPipelineCompleted, _emwgpuOnDeviceLostCompleted, _emwgpuOnMapAsyncCompleted, _emwgpuOnPopErrorScopeCompleted, _emwgpuOnRequestAdapterCompleted, _emwgpuOnRequestDeviceCompleted, _emwgpuOnWorkDoneCompleted, _emwgpuOnUncapturedError, _memalign, __emscripten_stack_restore, __emscripten_stack_alloc, _emscripten_stack_get_current, memory, __indirect_function_table, wasmMemory, wasmTable;
 
 function assignWasmExports(wasmExports) {
-  _loadSplatData = Module["_loadSplatData"] = wasmExports["loadSplatData"];
   _getSplatCount = Module["_getSplatCount"] = wasmExports["getSplatCount"];
   _getSplatBufferPtr = Module["_getSplatBufferPtr"] = wasmExports["getSplatBufferPtr"];
   _getSplatBufferSize = Module["_getSplatBufferSize"] = wasmExports["getSplatBufferSize"];
+  _getSceneType = Module["_getSceneType"] = wasmExports["getSceneType"];
+  _getMeshInfo = Module["_getMeshInfo"] = wasmExports["getMeshInfo"];
+  _hasGaussianScene = Module["_hasGaussianScene"] = wasmExports["hasGaussianScene"];
+  _hasMeshScene = Module["_hasMeshScene"] = wasmExports["hasMeshScene"];
+  _getActiveGaussianNodeId = Module["_getActiveGaussianNodeId"] = wasmExports["getActiveGaussianNodeId"];
+  _setCoordinateSystem = Module["_setCoordinateSystem"] = wasmExports["setCoordinateSystem"];
+  _fitCameraToBounds = Module["_fitCameraToBounds"] = wasmExports["fitCameraToBounds"];
+  _getGpuResourceStats = Module["_getGpuResourceStats"] = wasmExports["getGpuResourceStats"];
+  _getCameraMatrices = Module["_getCameraMatrices"] = wasmExports["getCameraMatrices"];
+  _setGaussianDebugColorMode = Module["_setGaussianDebugColorMode"] = wasmExports["setGaussianDebugColorMode"];
+  _setGaussianDiagnosticsEnabled = Module["_setGaussianDiagnosticsEnabled"] = wasmExports["setGaussianDiagnosticsEnabled"];
+  _getGaussianDebugStatsJson = Module["_getGaussianDebugStatsJson"] = wasmExports["getGaussianDebugStatsJson"];
   _renderFrame = Module["_renderFrame"] = wasmExports["renderFrame"];
+  _getRenderDiagnosticsJson = Module["_getRenderDiagnosticsJson"] = wasmExports["getRenderDiagnosticsJson"];
+  _resetRenderDiagnostics = Module["_resetRenderDiagnostics"] = wasmExports["resetRenderDiagnostics"];
+  _insertAssetFromBuffer = Module["_insertAssetFromBuffer"] = wasmExports["insertAssetFromBuffer"];
+  _upsertDemoRoomFromBuffer = Module["_upsertDemoRoomFromBuffer"] = wasmExports["upsertDemoRoomFromBuffer"];
+  _removeSceneNode = Module["_removeSceneNode"] = wasmExports["removeSceneNode"];
+  _createSceneGroup = Module["_createSceneGroup"] = wasmExports["createSceneGroup"];
+  _reparentSceneNode = Module["_reparentSceneNode"] = wasmExports["reparentSceneNode"];
+  _toggleNodeVisibility = Module["_toggleNodeVisibility"] = wasmExports["toggleNodeVisibility"];
+  _renameSceneNode = Module["_renameSceneNode"] = wasmExports["renameSceneNode"];
+  _selectSceneNode = Module["_selectSceneNode"] = wasmExports["selectSceneNode"];
+  _activateNodeFromBuffer = Module["_activateNodeFromBuffer"] = wasmExports["activateNodeFromBuffer"];
+  _relinkAssetFromBuffer = Module["_relinkAssetFromBuffer"] = wasmExports["relinkAssetFromBuffer"];
+  _duplicateSceneNode = Module["_duplicateSceneNode"] = wasmExports["duplicateSceneNode"];
+  _exportSceneJson = Module["_exportSceneJson"] = wasmExports["exportSceneJson"];
+  _importSceneJson = Module["_importSceneJson"] = wasmExports["importSceneJson"];
+  _insertSceneJsonAsGroup = Module["_insertSceneJsonAsGroup"] = wasmExports["insertSceneJsonAsGroup"];
+  _newDocument = Module["_newDocument"] = wasmExports["newDocument"];
+  _hasUnsavedChanges = Module["_hasUnsavedChanges"] = wasmExports["hasUnsavedChanges"];
+  _markDocumentSaved = Module["_markDocumentSaved"] = wasmExports["markDocumentSaved"];
+  _getPersistentRevision = Module["_getPersistentRevision"] = wasmExports["getPersistentRevision"];
+  _getSceneStateSnapshotJson = Module["_getSceneStateSnapshotJson"] = wasmExports["getSceneStateSnapshotJson"];
+  _consumeSceneUiDirty = Module["_consumeSceneUiDirty"] = wasmExports["consumeSceneUiDirty"];
+  _setActiveTransformNode = Module["_setActiveTransformNode"] = wasmExports["setActiveTransformNode"];
+  _getActiveTransformNodeId = Module["_getActiveTransformNodeId"] = wasmExports["getActiveTransformNodeId"];
+  _setTransformMode = Module["_setTransformMode"] = wasmExports["setTransformMode"];
+  _getTransformMode = Module["_getTransformMode"] = wasmExports["getTransformMode"];
+  _setTransformSpace = Module["_setTransformSpace"] = wasmExports["setTransformSpace"];
+  _getTransformSpace = Module["_getTransformSpace"] = wasmExports["getTransformSpace"];
+  _setTransformSnapEnabled = Module["_setTransformSnapEnabled"] = wasmExports["setTransformSnapEnabled"];
+  _isTransformSnapEnabled = Module["_isTransformSnapEnabled"] = wasmExports["isTransformSnapEnabled"];
+  _getTransformRotationSnapDeg = Module["_getTransformRotationSnapDeg"] = wasmExports["getTransformRotationSnapDeg"];
+  _flipTransformNode = Module["_flipTransformNode"] = wasmExports["flipTransformNode"];
+  _mirrorTransformNode = Module["_mirrorTransformNode"] = wasmExports["mirrorTransformNode"];
+  _setNodeLocalTRS = Module["_setNodeLocalTRS"] = wasmExports["setNodeLocalTRS"];
+  _getNodeLocalTransform = Module["_getNodeLocalTransform"] = wasmExports["getNodeLocalTransform"];
+  _placeNodeAtCameraTarget = Module["_placeNodeAtCameraTarget"] = wasmExports["placeNodeAtCameraTarget"];
+  _resetNodeTransform = Module["_resetNodeTransform"] = wasmExports["resetNodeTransform"];
+  _focusNode = Module["_focusNode"] = wasmExports["focusNode"];
+  _transformUndo = Module["_transformUndo"] = wasmExports["transformUndo"];
+  _transformRedo = Module["_transformRedo"] = wasmExports["transformRedo"];
+  _canTransformUndo = Module["_canTransformUndo"] = wasmExports["canTransformUndo"];
+  _canTransformRedo = Module["_canTransformRedo"] = wasmExports["canTransformRedo"];
+  _consumeTransformUiDirty = Module["_consumeTransformUiDirty"] = wasmExports["consumeTransformUiDirty"];
+  _getNumericHudStateJson = Module["_getNumericHudStateJson"] = wasmExports["getNumericHudStateJson"];
+  _applyNumericGizmoValues = Module["_applyNumericGizmoValues"] = wasmExports["applyNumericGizmoValues"];
+  _getViewportCursorCss = Module["_getViewportCursorCss"] = wasmExports["getViewportCursorCss"];
+  _isGizmoDragging = Module["_isGizmoDragging"] = wasmExports["isGizmoDragging"];
+  _setViewportToolMode = Module["_setViewportToolMode"] = wasmExports["setViewportToolMode"];
+  _getViewportToolMode = Module["_getViewportToolMode"] = wasmExports["getViewportToolMode"];
+  _cancelViewportInteraction = Module["_cancelViewportInteraction"] = wasmExports["cancelViewportInteraction"];
+  _viewportPointerDown = Module["_viewportPointerDown"] = wasmExports["viewportPointerDown"];
+  _viewportPointerMove = Module["_viewportPointerMove"] = wasmExports["viewportPointerMove"];
+  _viewportPointerUp = Module["_viewportPointerUp"] = wasmExports["viewportPointerUp"];
+  _viewportDoubleClick = Module["_viewportDoubleClick"] = wasmExports["viewportDoubleClick"];
+  _viewportWheel = Module["_viewportWheel"] = wasmExports["viewportWheel"];
+  _viewportKeyDown = Module["_viewportKeyDown"] = wasmExports["viewportKeyDown"];
+  _viewportKeyUp = Module["_viewportKeyUp"] = wasmExports["viewportKeyUp"];
+  _viewportStepNavigation = Module["_viewportStepNavigation"] = wasmExports["viewportStepNavigation"];
   _cameraOrbit = Module["_cameraOrbit"] = wasmExports["cameraOrbit"];
   _cameraZoom = Module["_cameraZoom"] = wasmExports["cameraZoom"];
-  _cameraPan = Module["_cameraPan"] = wasmExports["cameraPan"];
   _cameraReset = Module["_cameraReset"] = wasmExports["cameraReset"];
   _setCameraDamping = Module["_setCameraDamping"] = wasmExports["setCameraDamping"];
   _snapCamera = Module["_snapCamera"] = wasmExports["snapCamera"];
   _getCameraState = Module["_getCameraState"] = wasmExports["getCameraState"];
   _setCameraState = Module["_setCameraState"] = wasmExports["setCameraState"];
-  _lassoBegin = Module["_lassoBegin"] = wasmExports["lassoBegin"];
-  _lassoAddPoint = Module["_lassoAddPoint"] = wasmExports["lassoAddPoint"];
-  _lassoCommit = Module["_lassoCommit"] = wasmExports["lassoCommit"];
+  _setGridEnabled = Module["_setGridEnabled"] = wasmExports["setGridEnabled"];
   _setLassoDepthRatio = Module["_setLassoDepthRatio"] = wasmExports["setLassoDepthRatio"];
   _clearSelection = Module["_clearSelection"] = wasmExports["clearSelection"];
   _getSelectionCount = Module["_getSelectionCount"] = wasmExports["getSelectionCount"];
@@ -5026,19 +5010,13 @@ function assignWasmExports(wasmExports) {
   _clearSamMask = Module["_clearSamMask"] = wasmExports["clearSamMask"];
   _setSemanticCoverageMode = Module["_setSemanticCoverageMode"] = wasmExports["setSemanticCoverageMode"];
   _isSemanticCoverageMode = Module["_isSemanticCoverageMode"] = wasmExports["isSemanticCoverageMode"];
-  _setGridEnabled = Module["_setGridEnabled"] = wasmExports["setGridEnabled"];
+  _resetSemanticUplifter = Module["_resetSemanticUplifter"] = wasmExports["resetSemanticUplifter"];
+  _processMaskView = Module["_processMaskView"] = wasmExports["processMaskView"];
+  _computeConsensusSeeds = Module["_computeConsensusSeeds"] = wasmExports["computeConsensusSeeds"];
   _refineSelection = Module["_refineSelection"] = wasmExports["refineSelection"];
   _getRefinementCounts = Module["_getRefinementCounts"] = wasmExports["getRefinementCounts"];
   _getRefinementIndices = Module["_getRefinementIndices"] = wasmExports["getRefinementIndices"];
   _getRefinementDiagnostics = Module["_getRefinementDiagnostics"] = wasmExports["getRefinementDiagnostics"];
-  _setRefinementDebugMode = Module["_setRefinementDebugMode"] = wasmExports["setRefinementDebugMode"];
-  _loadMeshData = Module["_loadMeshData"] = wasmExports["loadMeshData"];
-  _getSceneType = Module["_getSceneType"] = wasmExports["getSceneType"];
-  _getMeshInfo = Module["_getMeshInfo"] = wasmExports["getMeshInfo"];
-  _getMeshBounds = Module["_getMeshBounds"] = wasmExports["getMeshBounds"];
-  _resetSemanticUplifter = Module["_resetSemanticUplifter"] = wasmExports["resetSemanticUplifter"];
-  _processMaskView = Module["_processMaskView"] = wasmExports["processMaskView"];
-  _computeConsensusSeeds = Module["_computeConsensusSeeds"] = wasmExports["computeConsensusSeeds"];
   _wgpuDeviceAddRef = wasmExports["wgpuDeviceAddRef"];
   _main = Module["_main"] = wasmExports["main"];
   _malloc = Module["_malloc"] = wasmExports["malloc"];
